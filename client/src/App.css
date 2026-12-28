@@ -1,0 +1,18 @@
+.library {
+  display: flex;    /*lays cards out side by side*/
+  flex-wrap: wrap;  /*starts new row when out of space*/
+  gap: 86px;        /*gap between cards*/
+  padding: 0;
+  list-style: none; /*removes bullet points*/
+}
+
+.card {
+  width: 300px;
+  border: 1px solid gray;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.card img {
+  width: 100%;      /*fit the card*/
+}
