@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client"
@@ -13,7 +11,22 @@ datasource db {
 }
 
 model Game {
-  id Int @id @default(autoincrement())
+  id Int @id //IGDB's id
   title String
-  hours Int
+  coverUrl String?
+  entries LibraryEntry[]
+}
+
+model LibraryEntry {
+  id Int @id @default(autoincrement())
+  game Game @relation(fields: [gameId], references: [id])
+  gameId Int @unique //One entry per game, foreign key points to row in Game
+  status Status @default(BACKLOG)
+  rating Int?
+}
+
+enum Status {
+  BACKLOG
+  PLAYING
+  FINISHED
 }

@@ -2,6 +2,7 @@ import express from "express";
 import "dotenv/config";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { searchGames } from "./igdb.js";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -10,6 +11,13 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+
+//Logger
+app.use((req, res, next) => {
+    console.log(req.method, req.url);
+    next();   // pass the request along
+});
+
 
 //Check health
 app.get("/health", (req, res) => {
@@ -38,44 +46,19 @@ app.get("/games/:id", async (req, res) => {
     res.json(game);
 });
 
-//POST new game (create)
-app.post("/games", async (req, res) => {
-    const { title, hours } = req.body ?? {};
-
-    if (typeof title !== "string" || !title.trim() || !Number.isInteger(hours) || hours <= 0) {
-        res.status(400).json({ error: "Invalid game data" });
+//Search for games
+app.get("/search", async (req, res) => {
+    const q = req.query.q; //Value of URL's query ?q=
+    if (typeof q !== "string" || !q.trim()) {
+        res.status(400).json({ error: "Invalid search query" });
         return;
     }
-    const newGame = await prisma.game.create({ data: {title, hours} });
-    res.status(201).json(newGame);
+    const clean = q.replaceAll('"', "");
+
+    const result = await searchGames(clean);
+    return res.json(result);
 });
 
-//PUT update game by ID
-app.put("/games/:id", async (req, res) => {
-    const gameId = Number(req.params.id);
-    if (!Number.isInteger(gameId)) { //Check ID
-        res.status(400).json({ error: "Invalid game ID" });
-        return;
-    }
-
-    const { title, hours } = req.body ?? {}; //Check new data (name)
-    if (typeof title !== "string" || !title.trim() || !Number.isInteger(hours) || hours <= 0) {
-        res.status(400).json({ error: "Invalid game data" });
-        return;
-    }
-
-    const existing = await prisma.game.findUnique({ where: { id: gameId } }); //Make sure it exists
-    if (!existing) {
-        res.status(404).json({ error: "Game not found" });
-        return;
-    }
-
-    const updated = await prisma.game.update({ //Update and send back new version as response
-        where: { id: gameId },
-        data: { title, hours },
-    });
-    res.json(updated);
-});
 
 //DELETE game by ID
 app.delete("/games/:id", async (req, res) => {
