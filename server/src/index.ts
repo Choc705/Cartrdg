@@ -2,7 +2,7 @@ import express from "express";
 import "dotenv/config";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { searchGames } from "./igdb.js";
+import { searchGames, getGameById } from "./igdb.js";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -57,6 +57,67 @@ app.get("/search", async (req, res) => {
 
     const result = await searchGames(clean);
     return res.json(result);
+});
+
+//GET library
+app.get("/library", async (req, res) => {
+    const library = await prisma.libraryEntry.findMany({ include: { game: true } });
+    res.json(library);
+});
+
+//Create a library entry
+app.post("/library", async (req, res) => {
+    const gameId = req.body?.gameId;
+    if (!Number.isInteger(gameId) || gameId <= 0) {
+        res.status(400).json({ error: "Invalid game ID" });
+        return;
+    }
+
+    const found = await getGameById(gameId); //From IGDB
+    if (!found) {
+        res.status(404).json({ error: "Game not found"});
+        return;
+    }
+
+    await prisma.game.upsert({
+        where: { id: gameId },
+        update: {}, //Already there, change nothing
+        create: {
+            id: gameId,
+            title: found.name,
+            coverUrl: found.cover?.url ?? null,
+        },
+    });
+
+    //Check if its already in the library
+    const existing = await prisma.libraryEntry.findUnique({ where: { gameId: gameId } });
+    if (existing) {
+        res.status(409).json({ error: "Game already in library"});
+        return;
+    }
+
+    //Create entry in library
+    const entry = await prisma.libraryEntry.create({ data: { gameId: gameId } });
+    res.status(201).json(entry);
+    return;
+});
+
+//DELETE library entry
+app.delete("/library/:id", async (req, res) => {
+    const libEntryId = Number(req.params.id);
+    if (!Number.isInteger(libEntryId)) {
+        res.status(400).json({ error: "Invalid library entry ID"});
+        return;
+    }
+
+    const existing = await prisma.libraryEntry.findUnique({ where: { id: libEntryId } });
+    if (!existing) {
+        res.status(404).json({ error: "Library entry not found"});
+        return;
+    }
+
+    await prisma.libraryEntry.delete({ where: { id: libEntryId } });
+    res.status(204).send();
 });
 
 

@@ -35,3 +35,19 @@ export async function searchGames(query: string) {
     const data = await response.json();
     return data;
 }
+
+export async function getGameById(id: number) {
+    const token = await getToken();
+    const response = await fetch(`https://api.igdb.com/v4/games`, {
+        method: "POST",
+        headers: {
+            "Client-ID": process.env.TWITCH_CLIENT_ID!,
+            "Authorization": `Bearer ${token}`,
+        },
+        body: `fields name, cover.url; where id = ${id};`,
+    });
+
+    if (!response.ok) throw new Error(`Search Request failed: ${response.status}`);
+    const data = await response.json();
+    return data[0];
+}
