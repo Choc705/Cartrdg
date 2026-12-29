@@ -15,6 +15,18 @@ function SearchBox() {
         .then((data: SearchResult[]) => setResults(data));
     }
 
+    function addGame(gameId: number) {
+        fetch("/api/library", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }, //Tells that I'm sending a JSON
+            body: JSON.stringify({ gameId }), //Convert object to string
+        }).then((res) => {
+            if (res.status === 409) alert("Already in your library");
+            else if (!res.ok) alert("Could not add game");
+            else alert("Game added!");
+        });
+    }
+
     return (
         <section>
             <form onSubmit={(e) => {e.preventDefault(); search(); }}>
@@ -26,6 +38,7 @@ function SearchBox() {
                 {results.map((game) => (
                     <li key={game.id} className="searchResult">
                         <h3>{game.name}</h3>
+                        <button onClick={() => addGame(game.id)}>Add</button>
                     </li>
                 ))}
             </ul>
