@@ -120,7 +120,7 @@ app.delete("/library/:id", async (req, res) => {
     res.status(204).send();
 });
 
-//Change status
+//Change status or rating
 app.patch("/library/:id", async (req, res) => {
     const libEntryId = Number(req.params.id);
     if (!Number.isInteger(libEntryId)) {
@@ -134,16 +134,24 @@ app.patch("/library/:id", async (req, res) => {
         return;
     }
 
-    const status = req.body?.status;
+    const { status, rating } = req.body ?? {};
+
     const allowed: string[] = Object.values(Status);
-    if (!allowed.includes(status)) {
+    if (status !== undefined && !allowed.includes(status)) {
         res.status(400).json({ error: "Invalid status"});
         return;
     }
 
+    if (rating !== undefined && rating !== null) {
+        if (!Number.isInteger(rating) || rating <= 0 || rating > 10) {
+            res.status(400).json({ error: "Invalid rating"});
+            return;
+        }
+    }
+
     const updated = await prisma.libraryEntry.update({
         where: {id: libEntryId},
-        data: { status },
+        data: { status, rating },
     });
     res.json(updated);
 });

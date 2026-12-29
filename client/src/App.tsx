@@ -6,6 +6,7 @@ interface Entry {
   id: number;
   status: string;
   game: { title: string; coverUrl: string | null };
+  rating: number | null;
 }
 
 const STATUSES = ["BACKLOG", "PLAYING", "COMPLETED", "DROPPED", "ON_HOLD", "WISHLIST"];
@@ -44,6 +45,17 @@ function App() {
     });
   }
 
+  function changeRating(entryId: number, rating: number | null) {
+    fetch(`/api/library/${entryId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
+    }).then((res) => {
+      if (!res.ok) alert("Could not change game rating");
+      else { loadLibrary(); }
+    });
+  }
+
   useEffect(() => {
     loadLibrary();
   }, []); // [] = Run when the component first appears
@@ -68,6 +80,15 @@ function App() {
               </option>
             ))}
           </select>
+          <select
+            value={entry.rating ?? ""}
+            onChange={(e) => changeRating(entry.id, e.target.value === "" ? null : Number(e.target.value))}
+            >
+              <option value="">-</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
           <button onClick={() => removeGame(entry.id)}>Remove</button>
           </li>
         ))}
