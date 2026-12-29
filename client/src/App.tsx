@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import SearchBox from "./SearchBox"
 
 interface Entry {
   id: number;
@@ -19,6 +20,7 @@ function App() {
   return (
     <main>
       <h1>Cartrdg</h1>
+      <SearchBox />
       <ul className="library">
         {entries?.map((entry) => (
           <li key={entry.id} className="card">
