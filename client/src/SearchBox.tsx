@@ -1,8 +1,10 @@
 import { useState } from "react";
+import './App.css'
 
 interface SearchResult {
     id: number;
     name: string;
+    cover?: { url: string};
 }
 
 function SearchBox() {
@@ -34,9 +36,12 @@ function SearchBox() {
                 <button type="submit">Search</button>
             </form>
 
-            <ul>
+            <ul className="searchResults">
                 {results.map((game) => (
-                    <li key={game.id} className="searchResult">
+                    <li key={game.id} className="result">
+                        {game.cover?.url && (
+                            <img src={`https:${game.cover?.url.replace("t_thumb", "t_cover_big")}`} alt={game.name} />
+                        )}
                         <h3>{game.name}</h3>
                         <button onClick={() => addGame(game.id)}>Add</button>
                     </li>

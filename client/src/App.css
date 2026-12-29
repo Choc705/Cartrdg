@@ -8,11 +8,29 @@
 
 .card {
   width: 300px;
-  border: 1px solid gray;
+  border: 3px solid black;
   border-radius: 8px;
-  padding: 8px;
+  padding: 5px;
 }
 
 .card img {
   width: 100%;      /*fit the card*/
+}
+
+.searchResults {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 32px;
+}
+
+.searchResults img {
+  width: 100%;
+}
+
+.result {
+  width: 180px;
+  border: 1px solid gray;
+  border-radius: 5px;
+  padding: 0px;
 }
