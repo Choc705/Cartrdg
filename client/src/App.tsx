@@ -8,6 +8,14 @@ interface Entry {
   game: { title: string; coverUrl: string | null };
 }
 
+const STATUSES = ["BACKLOG", "PLAYING", "COMPLETED", "DROPPED", "ON_HOLD", "WISHLIST"];
+function formatStatus(status: string) {
+  return status
+    .split("_")
+    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function App() {
   const [entries, setEntries] = useState<Entry[]>([]);
 
@@ -22,7 +30,18 @@ function App() {
     .then((res) => {
       if (!res.ok) alert("Could not remove game");
       else { loadLibrary(); }
-    })
+    });
+  }
+
+  function changeStatus(entryId: number, status: string) {
+    fetch(`/api/library/${entryId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }).then((res) => {
+      if (!res.ok) alert("Could not change game status");
+      else { loadLibrary(); }
+    });
   }
 
   useEffect(() => {
@@ -42,7 +61,13 @@ function App() {
               <img src={`https:${entry.game.coverUrl.replace("t_thumb", "t_cover_big")}`} alt={entry.game.title} />
             )}
           <h3>{entry.game.title} </h3>
-          <p>{entry.status}</p>
+          <select value={entry.status} onChange={(e) => changeStatus(entry.id, e.target.value)}>
+            {STATUSES.map((status) => (
+              <option key ={status} value={status}>
+                {formatStatus(status)}
+              </option>
+            ))}
+          </select>
           <button onClick={() => removeGame(entry.id)}>Remove</button>
           </li>
         ))}

@@ -28,5 +28,8 @@ model LibraryEntry {
 enum Status {
   BACKLOG
   PLAYING
-  FINISHED
+  COMPLETED
+  DROPPED
+  ON_HOLD
+  WISHLIST
 }

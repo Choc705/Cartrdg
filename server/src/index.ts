@@ -1,6 +1,6 @@
 import express from "express";
 import "dotenv/config";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient, Status } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { searchGames, getGameById } from "./igdb.js";
 
@@ -118,6 +118,34 @@ app.delete("/library/:id", async (req, res) => {
 
     await prisma.libraryEntry.delete({ where: { id: libEntryId } });
     res.status(204).send();
+});
+
+//Change status
+app.patch("/library/:id", async (req, res) => {
+    const libEntryId = Number(req.params.id);
+    if (!Number.isInteger(libEntryId)) {
+        res.status(400).json({ error: "Invalid library entry ID"});
+        return;
+    }
+    
+    const existing = await prisma.libraryEntry.findUnique({ where: { id: libEntryId } });
+    if (!existing) {
+        res.status(404).json({ error: "Library entry not found"});
+        return;
+    }
+
+    const status = req.body?.status;
+    const allowed: string[] = Object.values(Status);
+    if (!allowed.includes(status)) {
+        res.status(400).json({ error: "Invalid status"});
+        return;
+    }
+
+    const updated = await prisma.libraryEntry.update({
+        where: {id: libEntryId},
+        data: { status },
+    });
+    res.json(updated);
 });
 
 
