@@ -7,7 +7,7 @@ interface SearchResult {
     cover?: { url: string};
 }
 
-function SearchBox() {
+function SearchBox({ onGameAdded }: { onGameAdded: () => void}) {
     const [query, setQuery] = useState(""); //What's typed in the search box
     const [results, setResults] = useState<SearchResult[]>([]); //Search results
 
@@ -25,7 +25,7 @@ function SearchBox() {
         }).then((res) => {
             if (res.status === 409) alert("Already in your library");
             else if (!res.ok) alert("Could not add game");
-            else alert("Game added!");
+            else { alert("Game added!"); onGameAdded(); }
         });
     }
 

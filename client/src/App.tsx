@@ -11,16 +11,22 @@ interface Entry {
 function App() {
   const [entries, setEntries] = useState<Entry[]>([]);
 
-  useEffect(() => {
+  function loadLibrary() {
     fetch("/api/library")
-    .then((res) => res.json())
-    .then((data: Entry[]) => setEntries(data)); //.then waits for a promise
+      .then((res) => res.json())
+      .then((data: Entry[]) => setEntries(data)); //.then waits for a promise
+  }
+
+  useEffect(() => {
+    loadLibrary();
   }, []); // [] = Run when the component first appears
 
   return (
     <main>
       <h1>Cartrdg</h1>
-      <SearchBox />
+      <SearchBox onGameAdded={loadLibrary} />
+      <br></br>
+      <h2><b>My Library:</b></h2>
       <ul className="library">
         {entries?.map((entry) => (
           <li key={entry.id} className="card">
