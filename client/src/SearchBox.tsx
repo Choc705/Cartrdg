@@ -25,7 +25,7 @@ function SearchBox({ onGameAdded }: { onGameAdded: () => void}) {
         }).then((res) => {
             if (res.status === 409) alert("Already in your library");
             else if (!res.ok) alert("Could not add game");
-            else { alert("Game added!"); onGameAdded(); }
+            else { onGameAdded(); }
         });
     }
 

@@ -17,6 +17,14 @@ function App() {
       .then((data: Entry[]) => setEntries(data)); //.then waits for a promise
   }
 
+  function removeGame(entryId: number) {
+    fetch(`/api/library/${entryId}`, {method: "DELETE",})
+    .then((res) => {
+      if (!res.ok) alert("Could not remove game");
+      else { loadLibrary(); }
+    })
+  }
+
   useEffect(() => {
     loadLibrary();
   }, []); // [] = Run when the component first appears
@@ -35,6 +43,7 @@ function App() {
             )}
           <h3>{entry.game.title} </h3>
           <p>{entry.status}</p>
+          <button onClick={() => removeGame(entry.id)}>Remove</button>
           </li>
         ))}
       </ul>
