@@ -23,6 +23,7 @@ model LibraryEntry {
   gameId Int @unique //One entry per game, foreign key points to row in Game
   status Status @default(BACKLOG)
   rating Int?
+  isBig5 Boolean @default(false)
 }
 
 enum Status {

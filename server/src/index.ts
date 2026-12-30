@@ -134,7 +134,7 @@ app.patch("/library/:id", async (req, res) => {
         return;
     }
 
-    const { status, rating } = req.body ?? {};
+    const { status, rating, isBig5 } = req.body ?? {};
 
     const allowed: string[] = Object.values(Status);
     if (status !== undefined && !allowed.includes(status)) {
@@ -149,9 +149,22 @@ app.patch("/library/:id", async (req, res) => {
         }
     }
 
+    if (isBig5 !== undefined && typeof isBig5 !== "boolean") {
+        res.status(400).json({ error: "Invalid isBig5 value"});
+        return;
+    }
+
+    if (isBig5 === true && !existing.isBig5) {
+        const count = await prisma.libraryEntry.count({ where: { isBig5: true } });
+        if (count >= 5) {
+            res.status(409).json({ error: "Big 5 already full"});
+            return;
+        }
+    }
+
     const updated = await prisma.libraryEntry.update({
         where: {id: libEntryId},
-        data: { status, rating },
+        data: { status, rating, isBig5 },
     });
     res.json(updated);
 });

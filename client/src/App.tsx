@@ -7,6 +7,7 @@ interface Entry {
   readonly status: string;
   readonly game: { title: string; coverUrl: string | null };
   readonly rating: number | null;
+  readonly isBig5: boolean;
 }
 
 const STATUSES = ["BACKLOG", "PLAYING", "COMPLETED", "DROPPED", "ON_HOLD", "WISHLIST"];
@@ -56,11 +57,24 @@ function App() {
     });
   }
 
+  function toggleBig5(entryId: number, isBig5: boolean) {
+    fetch(`/api/library/${entryId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isBig5 }),
+    }).then((res) => {
+      if (res.status === 409) alert("Your Big 5 is full");
+      else if (!res.ok) alert("Could not change Big 5 status");
+      else { loadLibrary(); }
+    });
+  }
+
   useEffect(() => {
     loadLibrary();
   }, []); // [] = Run when the component first appears
 
   const backlog = entries.filter((entry) => entry.status === "BACKLOG");
+  const big5 = entries.filter((entry) => entry.isBig5 === true);
 
   return (
     <main>
@@ -92,6 +106,9 @@ function App() {
               ))}
             </select>
           <button onClick={() => removeGame(entry.id)}>Remove</button>
+          <button onClick={() => toggleBig5(entry.id, !entry.isBig5)}>
+            {entry.isBig5 ? "Remove from Big 5" : "Add to Big 5"}
+          </button>
           </li>
         ))}
       </ul>
