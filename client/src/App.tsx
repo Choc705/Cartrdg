@@ -3,10 +3,10 @@ import './App.css'
 import SearchBox from "./SearchBox"
 
 interface Entry {
-  id: number;
-  status: string;
-  game: { title: string; coverUrl: string | null };
-  rating: number | null;
+  readonly id: number;
+  readonly status: string;
+  readonly game: { title: string; coverUrl: string | null };
+  readonly rating: number | null;
 }
 
 const STATUSES = ["BACKLOG", "PLAYING", "COMPLETED", "DROPPED", "ON_HOLD", "WISHLIST"];
@@ -60,6 +60,8 @@ function App() {
     loadLibrary();
   }, []); // [] = Run when the component first appears
 
+  const backlog = entries.filter((entry) => entry.status === "BACKLOG");
+
   return (
     <main>
       <h1>Cartrdg</h1>
@@ -90,6 +92,17 @@ function App() {
               ))}
             </select>
           <button onClick={() => removeGame(entry.id)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <h2><b>My Backlog ({backlog.length}):</b></h2>
+      <ul>
+        {backlog.map((entry) => (
+          <li key={entry.id}>
+            {entry.game.coverUrl && (
+              <img src={`https:${entry.game.coverUrl}`} alt={entry.game.title} />
+            )}
+            <h3>{entry.game.title}</h3>
           </li>
         ))}
       </ul>
