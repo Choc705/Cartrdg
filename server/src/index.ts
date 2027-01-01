@@ -3,6 +3,7 @@ import "dotenv/config";
 import { PrismaClient, Status } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { searchGames, getGameById } from "./igdb.js";
+import bcrypt from "bcryptjs";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -12,12 +13,13 @@ const PORT = 3000;
 
 app.use(express.json());
 
+//***********Need to make helper functions for all the error checks***********
+
 //Logger
 app.use((req, res, next) => {
     console.log(req.method, req.url);
     next();   // pass the request along
 });
-
 
 //Check health
 app.get("/health", (req, res) => {
@@ -169,7 +171,6 @@ app.patch("/library/:id", async (req, res) => {
     res.json(updated);
 });
 
-
 //DELETE game by ID
 app.delete("/games/:id", async (req, res) => {
     const gameId = Number(req.params.id);
@@ -188,6 +189,26 @@ app.delete("/games/:id", async (req, res) => {
     res.status(204).send();
 })
 
+//Register user
+app.post("/register", async (req, res) => {
+    const { username, password } = req.body ?? {};
+    if (typeof username !== "string" || !username.trim() || 
+        typeof password !== "string" || password.length < 8 || password.length > 72) {
+            res.status(400).json({ error: "Invalid username or password"});
+            return;
+    }
+
+    const existing = await prisma.user.findUnique({ where: { username } });
+    if (existing) {
+        res.status(409).json({ error: "Username already exists"});
+        return;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await prisma.user.create({ data: { username, passwordHash } });
+
+    res.status(201).json({ id: user.id, username: user.username });
+})
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
