@@ -4,6 +4,7 @@ import { PrismaClient, Status } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { searchGames, getGameById } from "./igdb.js";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -209,6 +210,31 @@ app.post("/register", async (req, res) => {
 
     res.status(201).json({ id: user.id, username: user.username });
 })
+
+//Login user
+app.post("/login", async (req, res) => {
+    const {username, password } = req.body ?? {};
+    if (typeof username !== "string" || typeof password !== "string") {
+        res.status(400).json({ error: "Invalid username or password"});
+        return;
+    }
+
+    const user = await prisma.user.findUnique({ where: { username } });
+
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+        res.status(401).json({ error: "Incorrect username or password"});
+        return;
+    }
+
+    //Make token and send it as a cookie
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {expiresIn: "7d" });
+    res.cookie("token", token, {
+        httpOnly: true, //Not accessible via JavaScript
+        sameSite: "lax", //Limits other sites from using the cookie
+        maxAge: 7 * 24 * 60 * 60 * 1000, //7 days in ms
+    });
+    res.json({ id: user.id, username: user.username });
+});
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
