@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { searchGames, getGameById } from "./igdb.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import cookieParser from "cookie-parser";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -13,8 +14,19 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+app.use(cookieParser());
 
 //***********Need to make helper functions for all the error checks***********
+
+function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+    try {
+        const payload = jwt.verify(req.cookies.token, process.env.JWT_SECRET!) as { userId: number }; //Throws if token is missing/altered/expired
+        res.locals.userId = payload.userId; //Store who this is for this request
+        next(); //Let the request continue
+    } catch {
+        res.status(401).json({error: "Please log in"});
+    }
+}
 
 //Logger
 app.use((req, res, next) => {
@@ -233,6 +245,16 @@ app.post("/login", async (req, res) => {
         sameSite: "lax", //Limits other sites from using the cookie
         maxAge: 7 * 24 * 60 * 60 * 1000, //7 days in ms
     });
+    res.json({ id: user.id, username: user.username });
+});
+
+app.get("/me", requireAuth, async (req, res) => {
+    const user = await prisma.user.findUnique({ where: {id: res.locals.userId } });
+    if (!user) {
+        res.status(404).json({ error: "User not found"});
+        return;
+    }
+
     res.json({ id: user.id, username: user.username });
 });
 
